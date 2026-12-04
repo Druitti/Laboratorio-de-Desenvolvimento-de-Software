@@ -18,6 +18,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
+from matplotlib.patches import Patch  # noqa: E402
 
 from lab05.analysis import geometric_ratio_ci  # noqa: E402
 from lab05.pilot import ROOT  # noqa: E402
@@ -26,6 +27,7 @@ from lab05.power import DESIGN_RATIO, MODES, load_conditions  # noqa: E402
 MODE_COLORS = {"delete": "#eb6834", "wal": "#2a78d6"}
 MODE_NAMES = {"delete": "DELETE", "wal": "WAL"}
 WORKLOAD_NAMES = {"write": "Escrita (transações/s)", "read": "Leitura (consultas/s)"}
+UNITS = {"write": "transações/s", "read": "consultas/s"}
 GRID = "#e1e0d9"
 FIGURES = {
     "f1_vazao.png": "F1",
@@ -69,8 +71,12 @@ def fig_f1(rows: list[dict], *, label: str = "piloto"):
             ax.scatter(position + rng.uniform(-0.12, 0.12, len(values)), values, s=18, color=MODE_COLORS[mode], zorder=3)
         ax.set_yscale("log")
         ax.set_xticks(range(2), [MODE_NAMES[m] for m in MODES])
+        ax.set_xlabel("modo de journal")
+        ax.set_ylabel(f"vazão por execução ({UNITS[workload]}, escala log)")
         ax.set_title(WORKLOAD_NAMES[workload])
         _style(ax)
+    axes[0].legend(handles=[Patch(color=MODE_COLORS[m], label=MODE_NAMES[m]) for m in MODES],
+                   frameon=False, loc="center right")
     fig.suptitle(f"F1 — Vazão por execução ({label}, n = {len(rows) // 4} por condição)")
     fig.tight_layout()
     return fig
@@ -126,6 +132,7 @@ def fig_f3(conditions: dict, *, seed: int = 42, label: str = "piloto e verifica�
     ax.set_ylim(-0.35, len(keys) - 0.55)
     ax.minorticks_off()
     ax.set_yticks(range(len(keys)), list(reversed(labels)))
+    ax.set_ylabel("carga (vazão por execução)")
     ax.set_xlabel("razão WAL/DELETE (vezes mais rápido; > 1 favorece o WAL)")
     ax.legend(frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.2), fontsize=8)
     _style(ax)

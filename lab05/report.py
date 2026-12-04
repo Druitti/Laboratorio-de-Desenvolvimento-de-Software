@@ -45,6 +45,10 @@ def analyze_condition(rows, test):
         summaries[metric] = {"wal": describe(wal), "delete": describe(delete)}
         if metric != "ops_per_second":
             summaries[metric].update(median_ratio(wal, delete))
+            # Teste exploratório (#78): fora das famílias principal e de sensibilidade.
+            summaries[metric]["exploratory_mann_whitney_p"] = float(
+                stats.mannwhitneyu(wal, delete, alternative="two-sided").pvalue
+            )
             continue
         result = compare(wal, delete, seed=BOOTSTRAP_SEED)
         log_ratios = np.log(wal / delete)
@@ -54,6 +58,17 @@ def analyze_condition(rows, test):
         )
         summaries[metric]["comparison"] = result
     return summaries
+
+
+LATENCY_METRICS = ("p50_ms", "p95_ms", "p99_ms", "max_ms")
+
+
+def exploratory_latency(results):
+    """Holm exploratório das latências, uma família por condição (p50, p95, p99 e máximo)."""
+    return {
+        key: holm({metric: metrics[metric]["exploratory_mann_whitney_p"] for metric in LATENCY_METRICS})
+        for key, metrics in results.items()
+    }
 
 
 def load(path, environment, key):
@@ -90,6 +105,7 @@ def analyze(directory):
         "primary": holm({key: p_values[key] for key in ("write_throughput", "read_throughput")}),
         "sensitivity": holm({key: p for key, p in p_values.items() if key not in
                              ("write_throughput", "read_throughput")}),
+        "exploratory_latency": exploratory_latency(results),
     }
     analysis = {
         "profile": env["profile"], "bootstrap_seed": BOOTSTRAP_SEED, "conditions": results,
