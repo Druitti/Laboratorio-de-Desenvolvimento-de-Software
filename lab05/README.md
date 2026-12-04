@@ -92,3 +92,59 @@ usado na análise completa (#78). Plano, n por condição e justificativa:
 python -m pip install pytest
 python -m pytest lab05/tests -q
 ```
+
+## Coleta completa e reprodução (#77 e #82)
+
+Na raiz do repositório, use Python 3.12 ou superior e instale as dependências:
+
+```bash
+python -m pip install numpy scipy matplotlib
+```
+
+No Apple M5, com SQLite 3.54.1 e a pasta de saída no SSD/APFS local, verifique
+a alimentação, a ociosidade e o volume. Preencha os registros abaixo conforme
+o que foi observado e use uma pasta de saída nova:
+
+```bash
+python -m lab05.reproduce --output-dir lab05/data/s02-macos --storage "SSD interno / APFS" --notes "Na tomada, máquina ociosa"
+```
+
+O comando roda duas rodadas de aquecimento e começa com 100 rodadas
+analisáveis por condição. Na rodada 30, recalcula o poder com base na dispersão
+em log centrada dentro de cada modo, sem comparar o efeito observado. A grade
+usa 100, 150, 200, 250 e 300. A coleta continua no mesmo fluxo pseudoaleatório
+até a meta, com teto de 300. O registro do ambiente informa quando a meta de
+poder não foi atingida na grade. Confira os detalhes no
+[plano amostral](../docs/lab05/plano-analise.md).
+
+- `collection.csv` guarda as quatro condições principais. A leitura usa 20.000
+  consultas a uma tabela de 10.000 linhas e a escrita usa 1.000 transações.
+- `sensitivity.csv` guarda a leitura em transação única e, no perfil macOS, a
+  escrita com `fullfsync=1` (500 transações por execução). As variantes são
+  sorteadas em rodadas separadas das condições principais.
+- `environment.json` registra perfil, parâmetros, versões, sementes, ajuste de
+  n e descartes. O aquecimento é descartado. Medições lentas são mantidas.
+  Se a validação falhar, o comando informa o erro e invalida o lote inteiro.
+  Registre a intercorrência nas notas antes de uma nova tentativa.
+- `analysis.json` registra descritivas, testes principal e alternativo, Holm
+  por família, ICs, efeitos, Wilcoxon por rodada e deriva. As figuras F1–F3
+  e F5 vêm dos novos dados. F4 usa a simulação do planejamento já registrada.
+
+A semente padrão (5) reproduz a ordem das condições e as chaves consultadas.
+Vazão, latências e a decisão de ajuste amostral podem variar em novas coletas.
+Para reproduzir a análise das mesmas medições, sem rodar o benchmark novamente:
+
+```bash
+python -m lab05.report lab05/data/s02-windows
+```
+
+O perfil `local` mantém a carga e a regra de tamanho amostral em outros
+ambientes e omite a variante específica de macOS. Os dados em
+[`s02-windows`](data/s02-windows/) foram medidos em Windows/NTFS e documentam
+a execução local em SSD NVMe com SQLite 3.50.4. A reestimação manteve
+100 rodadas por condição. Foram validadas 400 execuções principais e 200
+de sensibilidade, além de 12 descartes previstos de aquecimento. A coleta
+no Apple M5/APFS está pendente.
+
+Para a demonstração, use o perfil reduzido do
+[roteiro de apresentação](../docs/lab05/apresentacao.md).

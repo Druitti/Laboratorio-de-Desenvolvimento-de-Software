@@ -56,7 +56,7 @@ def _style(ax) -> None:
         ax.spines[side].set_visible(False)
 
 
-def fig_f1(rows: list[dict]):
+def fig_f1(rows: list[dict], *, label: str = "piloto"):
     """F1: vazão por condição (caixa + pontos de cada execução), eixo y em escala log."""
     fig, axes = plt.subplots(1, 2, figsize=(9, 4))
     rng = np.random.default_rng(0)
@@ -71,12 +71,12 @@ def fig_f1(rows: list[dict]):
         ax.set_xticks(range(2), [MODE_NAMES[m] for m in MODES])
         ax.set_title(WORKLOAD_NAMES[workload])
         _style(ax)
-    fig.suptitle("F1 — Vazão por execução (piloto, n = 10 por condição)")
+    fig.suptitle(f"F1 — Vazão por execução ({label}, n = {len(rows) // 4} por condição)")
     fig.tight_layout()
     return fig
 
 
-def fig_f2(rows: list[dict]):
+def fig_f2(rows: list[dict], *, label: str = "piloto"):
     """F2: distribuição acumulada do p95 de cada execução, por modo, eixo x em escala log."""
     fig, axes = plt.subplots(1, 2, figsize=(9, 4))
     for ax, workload in zip(axes, ("write", "read")):
@@ -90,32 +90,46 @@ def fig_f2(rows: list[dict]):
         _style(ax)
     axes[0].set_ylabel("proporção das execuções")
     axes[0].legend(frameon=False)
-    fig.suptitle("F2 — Distribuição acumulada do p95 por execução (piloto)")
+    fig.suptitle(f"F2 — Distribuição acumulada do p95 por execução ({label})")
     fig.tight_layout()
     return fig
 
 
-def fig_f3(conditions: dict, *, seed: int = 42):
+def fig_f3(conditions: dict, *, seed: int = 42, label: str = "piloto e verificações; n = 10"):
     """F3: razão das médias geométricas WAL/DELETE com IC 95% por bootstrap, escala log."""
-    keys = [k for k in ("write_throughput", "write_fullfsync", "read_throughput", "read_single_transaction")]
-    labels = ["Escrita", "Escrita, F_FULLFSYNC", "Leitura, 1 transação/consulta", "Leitura, transação única"]
+    names = {
+        "write_throughput": "Escrita",
+        "write_fullfsync": "Escrita, F_FULLFSYNC",
+        "read_throughput": "Leitura, 1 transação/consulta",
+        "read_single_transaction": "Leitura, transação única",
+    }
+    keys = [key for key in names if key in conditions]
+    labels = [names[key] for key in keys]
     fig, ax = plt.subplots(figsize=(8, 4))
+    bounds = [0.98, 4.0]
     for y, key in enumerate(reversed(keys)):
         ratio, low, high = geometric_ratio_ci(conditions[key]["wal"], conditions[key]["delete"], seed=seed)
-        ax.errorbar(ratio, y, xerr=[[ratio - low], [high - ratio]], fmt="o", color=MODE_COLORS["wal"], capsize=4)
+        bounds.extend((low, high, ratio))
+        ax.hlines(y, low, high, color=MODE_COLORS["wal"])
+        ax.plot([low, high], [y, y], "|", color=MODE_COLORS["wal"], markersize=8)
+        ax.plot(ratio, y, "o", color=MODE_COLORS["wal"])
         ax.annotate(f"{ratio:.2f}×", (ratio, y), textcoords="offset points", xytext=(0, 9), ha="center", fontsize=9)
     ax.axvline(1.0, color="black", linewidth=1)
     ax.axvspan(0.98, 0.99, color="#999999", alpha=0.5, label="documentação: leitura 1% a 2% mais lenta")
     ax.axvline(4.0, color="#7b4fa3", linestyle="--", label="Android em ext4: até 4×")
     ax.set_xscale("log")
-    ticks = [0.9, 1, 1.5, 2, 3, 4, 5]
+    lower, upper = min(bounds), max(bounds)
+    ticks = [tick for tick in (0.1, 0.2, 0.5, 0.9, 1, 1.5, 2, 3, 4, 5, 8, 10, 20, 50)
+             if 0.9 * lower <= tick <= 1.1 * upper]
     ax.set_xticks(ticks, [f"{tick:g}" for tick in ticks])
+    ax.set_xlim(0.89 * lower, 1.12 * upper)
+    ax.set_ylim(-0.35, len(keys) - 0.55)
     ax.minorticks_off()
     ax.set_yticks(range(len(keys)), list(reversed(labels)))
     ax.set_xlabel("razão WAL/DELETE (vezes mais rápido; > 1 favorece o WAL)")
-    ax.legend(frameon=False, loc="lower right", fontsize=8)
+    ax.legend(frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.2), fontsize=8)
     _style(ax)
-    fig.suptitle("F3 — Razão WAL/DELETE com IC de 95% (piloto e verificações; n = 10)")
+    fig.suptitle(f"F3 — Razão WAL/DELETE com IC de 95% ({label})")
     fig.tight_layout()
     return fig
 
@@ -148,7 +162,7 @@ def fig_f4(report: dict):
     return fig
 
 
-def fig_f5(rows: list[dict]):
+def fig_f5(rows: list[dict], *, label: str = "piloto"):
     """F5: vazão ao longo das rodadas por condição, índice relativo à mediana da condição."""
     fig, axes = plt.subplots(1, 2, figsize=(9, 4), sharey=True)
     for ax, workload in zip(axes, ("write", "read")):
@@ -163,7 +177,7 @@ def fig_f5(rows: list[dict]):
         _style(ax)
     axes[0].set_ylabel("vazão ÷ mediana da condição")
     axes[0].legend(frameon=False)
-    fig.suptitle("F5 — Deriva ao longo da sessão (piloto)")
+    fig.suptitle(f"F5 — Deriva ao longo da sessão ({label})")
     fig.tight_layout()
     return fig
 
