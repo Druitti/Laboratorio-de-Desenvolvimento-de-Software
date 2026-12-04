@@ -16,8 +16,8 @@ Complementa a [proposta](proposta.md) (#74) e o [plano de análise](plano-analis
 | Cargas | Escrita: 1.000 transações de 1 INSERT de 100 bytes. Leitura: 20.000 consultas por chave primária numa tabela de 10.000 linhas |
 
 **Diferença em relação à proposta.** A proposta previa o SQLite 3.54.1 num Apple M5 com APFS. Esta coleta
-é a execução local em Windows/NTFS prevista no [README](../../lab05/README.md), e a coleta no Mac segue
-pendente. Todos os resultados abaixo valem para este ambiente. Como o código recebe a pasta de dados como
+é a execução local em Windows/NTFS prevista no [README](../../lab05/README.md); a coleta no Mac foi feita
+depois, em #84, e seus resultados estão na seção 7 do [documento](documento.md). Todos os resultados abaixo valem para este ambiente. Como o código recebe a pasta de dados como
 argumento, a coleta do Mac passa pelos mesmos comandos (seção 8).
 
 ## 2. Métricas, escalas e famílias de testes
@@ -146,7 +146,7 @@ F4 (poder por tamanho amostral) vem da simulação do planejamento, em [plano-an
 - **Ambiente.** Windows/NTFS e SQLite 3.50.4, e não Apple M5/APFS com 3.54.1. A razão da leitura por
   consulta já difere 4× entre o piloto do Mac e esta coleta.
 - **Variante `fullfsync=1` ausente.** Só existe no perfil macOS. A resposta sobre durabilidade real
-  depende da coleta no Mac.
+  vem da coleta no Mac (#84): 3,19× ([documento](documento.md), seção 7).
 - **Ociosidade e energia não verificadas** durante a coleta (campo `notes` de `environment.json`).
 - **Independência.** O bootstrap trata as execuções como independentes, mas as de uma mesma rodada
   compartilham choques (F5). O Wilcoxon por rodada é a verificação, e concorda.
