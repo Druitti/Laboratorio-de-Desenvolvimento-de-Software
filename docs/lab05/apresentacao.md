@@ -11,8 +11,12 @@ um banco novo por execução.
 - Mostre as quatro combinações de modo e carga. Cada rodada mede as quatro em
   ordem sorteada. O experimento mede um processo em um único ambiente por coleta.
 - Apresente o ambiente proposto (SQLite 3.54.1 em Apple M5, SSD/APFS) e
-  identifique o ambiente dos dados mostrados. Os resultados disponíveis abaixo
-  são de Windows/NTFS.
+  identifique o ambiente dos dados mostrados. As figuras abaixo são de
+  Windows/NTFS, a replicação.
+- Mostre que a coleta no ambiente proposto (300 execuções por condição,
+  `lab05/data/s02-macos/f3_razao.png`) confirmou o piloto: 4,79× na escrita,
+  3,19× com F_FULLFSYNC, 2,71× na leitura por consulta e 1,01× na transação
+  única. O sentido do efeito se repete no Windows; a magnitude, não.
 
 ## 2:30–5:30 · Santiago · Coleta, validação e demonstração
 

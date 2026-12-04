@@ -111,6 +111,10 @@ medida, com razões de 3,84× na escrita e 11,2× na leitura por consulta e sem 
 
 ## 6. Atualização com a coleta no Mac
 
+> A pasta `lab05/data/s02-macos` existe desde #84. No Mac, o WAL poupou 0,136 ms por confirmação com
+> o `fsync` padrão e cerca de 8,6 ms por confirmação durável ([documento](documento.md), seção 10).
+> A troca das tabelas deste documento segue o roteiro abaixo.
+
 Quando existir `lab05/data/s02-macos`, rodar `python -m lab05.report` e
 `python -m lab05.impact lab05/data/s02-macos` nessa pasta, e trocar os números e o ambiente
 deste documento. A comparação entre as duas plataformas é a melhor evidência disponível para

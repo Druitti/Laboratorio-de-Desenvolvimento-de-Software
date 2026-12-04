@@ -144,7 +144,8 @@ ambientes e omite a variante específica de macOS. Os dados em
 a execução local em SSD NVMe com SQLite 3.50.4. A reestimação manteve
 100 rodadas por condição. Foram validadas 400 execuções principais e 200
 de sensibilidade, além de 12 descartes previstos de aquecimento. A coleta
-no Apple M5/APFS está pendente.
+no Apple M5/APFS, ambiente da proposta, está em [`s02-macos`](data/s02-macos/) (#84):
+300 rodadas por condição, com a variante `fullfsync=1`, e 2.400 execuções validadas.
 
 Para gerar as tabelas Markdown da análise (#78) a partir do `analysis.json` de uma pasta de dados,
 sem digitar números, e para a estimativa de impacto (#80):

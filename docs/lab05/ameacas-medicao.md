@@ -127,3 +127,34 @@ execução e mantém o sorteio; a análise verifica a deriva e pode tratar a rod
    item 3 (102 rodadas, cerca de 14 minutos).
 5. Na análise, verificar a deriva por rodada e reportar a sobrecarga do Python junto com as
    latências de leitura.
+
+## 7. Conformidade das coletas completas (#77 e #84)
+
+As duas coletas completas foram conferidas contra o protocolo da proposta e as recomendações da
+seção 6. Dados em `lab05/data/s02-windows/` (Santiago, #77) e `lab05/data/s02-macos/` (Ferreira, #84).
+
+| Item do protocolo | Windows/NTFS (#77) | Apple M5/APFS (#84) |
+|---|---|---|
+| SQLite 3.54.1 | **Desvio:** 3.50.4, de uma linha mantida, mas abaixo do último patch dela (3.50.8) | Confirmado; o perfil `macos` recusa outra versão |
+| Ambiente da proposta (Apple M5, SSD, APFS) | **Desvio:** Windows 11, AMD, NVMe com NTFS | Confirmado (Apple M5, SSD interno, APFS) |
+| `synchronous=FULL`, `page_size` 4096, banco novo por execução | Confirmado em `environment.json` | Confirmado em `environment.json` |
+| Ordem sorteada por rodada | Confirmada pelo coletor (semente 5) | Confirmada pelo coletor (semente 5) |
+| 2 rodadas de aquecimento descartadas | Confirmado (12 execuções descartadas) | Confirmado (16 execuções descartadas) |
+| Leitura com 20.000 consultas e as duas variantes de leitura | Confirmado | Confirmado |
+| Escrita com `fullfsync=1` | Não se aplica: a variante só existe no macOS | Confirmado (300 execuções por modo) |
+| n por condição | 100, mantido na reestimação | 300: a leitura em transação única variou tanto (CV perto de 27%) que a meta de poder não foi atingida, e a coleta foi até o teto do plano |
+| Horário de cada execução | **Não registrado:** o CSV não tem essa coluna; a deriva é verificada pela ordem das rodadas | **Não registrado**, pelo mesmo motivo |
+| Estado da máquina | **Desvio:** energia e ociosidade não verificadas | Registrado: na tomada (`pmset`: AC, bateria em 100%), modo de economia desligado, Spotify fechado; o app do Claude e um processo de máquina virtual do sistema seguiram abertos |
+| Validação dos dados | 400 principais e 200 de sensibilidade, nenhuma inválida | 1.200 principais e 1.200 de sensibilidade, nenhuma inválida |
+
+**Deriva depois do aquecimento.** No piloto, sem aquecimento, a vazão de escrita no WAL subiu ao longo da
+sessão (ρ = 0,70). Na coleta do Mac, com aquecimento descartado, nenhuma condição passou de |ρ| = 0,21 com
+o número da rodada (leitura em WAL), e a posição dentro da rodada ficou em |ρ| ≤ 0,13. A mitigação
+funcionou. No Windows, as leituras dos dois modos caíram juntas entre as rodadas 20 e 50 (ρ de −0,47 e
+−0,41), o que muda os valores absolutos, mas não a razão ([analise.md](analise.md), F5).
+
+**Consequência para as conclusões.** A coleta do Mac responde à pergunta de pesquisa no ambiente
+proposto. A do Windows tem dois desvios (versão e ambiente) e um item não verificado (estado da máquina),
+por isso entra como replicação em outro SO, e não como substituta. O horário das execuções não foi
+registrado em nenhuma das duas; fica como melhoria do coletor, e a ordem das rodadas cobre a verificação
+de deriva.
