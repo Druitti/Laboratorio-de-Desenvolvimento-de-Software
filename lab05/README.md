@@ -151,12 +151,13 @@ Para gerar as tabelas Markdown da análise (#78) a partir do `analysis.json` de 
 sem digitar números, e para a estimativa de impacto (#80):
 
 ```bash
-python -m lab05.tables lab05/data/s02-windows
-python -m lab05.impact lab05/data/s02-windows
+python -m lab05.tables lab05/data/s02-macos
+python -m lab05.impact lab05/data/s02-macos
 ```
 
-A interpretação dos testes está em [analise.md](../docs/lab05/analise.md) e o impacto em
-[impacto.md](../docs/lab05/impacto.md). O `analysis.json` inclui também o Mann–Whitney exploratório das
+Troque `s02-macos` por `s02-windows` para as tabelas da replicação no Windows. A interpretação dos testes
+(Windows) está em [analise.md](../docs/lab05/analise.md) e o impacto, calculado com os dados do Mac e
+comparado ao Windows, em [impacto.md](../docs/lab05/impacto.md). O `analysis.json` inclui também o Mann–Whitney exploratório das
 latências (`holm.exploratory_latency`).
 
 Para a demonstração, use o perfil reduzido do

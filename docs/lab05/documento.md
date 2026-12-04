@@ -1,6 +1,6 @@
 # Lab05 — WAL × rollback no SQLite em operação
 
-Documento do grupo (#81, atualizado com a coleta no ambiente da proposta em #84). Proposta:
+Documento final do grupo (#81, atualizado com a coleta no ambiente da proposta em #84). Proposta:
 [proposta.md](proposta.md) (#74). Ameaças e decisões de medição: [ameacas-medicao.md](ameacas-medicao.md)
 (#79). Análise da coleta no Windows: [analise.md](analise.md) (#78). Impacto: [impacto.md](impacto.md) (#80).
 
@@ -20,6 +20,13 @@ transação, o WAL foi 2,71× mais rápido no Mac e 11,2× no Windows; quando as
 transação, não houve diferença detectável nos dois ambientes. O sentido do efeito se manteve nos dois
 sistemas, mas a magnitude mudou com o SO e o sistema de arquivos.
 
+Para quem usa o SQLite, o ganho por confirmação no Mac é pequeno (0,136 ms com o `fsync` padrão e
+cerca de 8,6 ms com durabilidade real), e só existe onde o aplicativo ainda usa o modo DELETE: o Core
+Data e o WAL de compatibilidade do Android já usam WAL por padrão. Em 1% dos dispositivos Apple, a
+economia seria de cerca de 950 a 60 mil horas de espera por dia, um cenário ilustrativo, e não uma
+previsão. Nenhum celular foi medido, e os números do Windows dão uma economia 18× maior por confirmação,
+então a medição de um sistema de arquivos não vale para outro.
+
 ## 1. O software e os três critérios
 
 | Critério | Evidência (acesso em 26/11/2026) |
@@ -27,7 +34,7 @@ sistemas, mas a magnitude mudou com o SO e o sistema de arquivos.
 | Real | Biblioteca de domínio público com documentação oficial ([sqlite.org](https://www.sqlite.org/index.html)). |
 | Em operação | Versão 3.54.1 de 16/10/2026; linhas 3.53, 3.50 e 3.44 corrigidas em 13/11/2026 ([histórico](https://www.sqlite.org/chronology.html)). |
 | Alto impacto | Todo Android, iPhone, Mac, Windows 10/11 e os navegadores Firefox, Chrome e Safari; mais de 1 trilhão de bancos em uso, segundo os mantenedores ([most deployed](https://www.sqlite.org/mostdeployed.html)). |
-| Configuração em produção | WAL é o padrão dos aplicativos Android desde a versão 9 ([AOSP](https://source.android.com/docs/core/perf/compatibility-wal)). |
+| Configuração em produção | WAL é o padrão dos aplicativos Android desde a versão 9 ([AOSP](https://source.android.com/docs/core/perf/compatibility-wal)) e do Core Data da Apple desde o iOS 7 ([QA1809](https://developer.apple.com/library/prerelease/ios/qa/qa1809/_index.html), lida em 04/12/2026). |
 
 O objeto de pesquisa é a biblioteca em funcionamento, rodando localmente. O estudo não minera
 nem analisa o repositório, como exige o enunciado.
@@ -87,7 +94,8 @@ replicação em outro SO e outro sistema de arquivos.
 |---|---|---|
 | Lab01 | Kanban no GitHub Projects, issues por integrante e sprint | — |
 | Lab02 | Tratamentos e ordem aleatória das condições | Objeto é um software em operação, não pessoas |
-| Lab04 | Par Welch × Mann–Whitney, simulação de poder, dashboard | Dados vêm de um experimento controlado, e não de observação |
+| Lab03 | Não reaproveitado: as métricas DORA medem entrega e operação ao longo do tempo, e este estudo é um experimento de desempenho em sessões curtas | — |
+| Lab04 | Escolha do par Welch × Mann–Whitney e simulação de poder para definir o n; o código do Lab05 importa `lab04.robustness` e `lab04.power` (`lab05/power.py`) | Dados vêm de um experimento controlado, e não de observação; poder simulado com a dispersão medida nas execuções |
 
 ## 7. Resultados
 
@@ -131,13 +139,51 @@ Detalhes em [analise.md](analise.md).
 As estimativas preliminares ficaram a no máximo 7% das finais, o que mostra que o desenho já era
 estável com poucas execuções.
 
+### Figuras
+
+Todas com título, eixos com unidade e legenda, geradas por `python -m lab05.report <pasta>`.
+
+![F3 — Razão WAL/DELETE no Mac, com IC de 95%](../../lab05/data/s02-macos/f3_razao.png)
+
+**F3 (Mac).** Razão WAL/DELETE em escala log. A linha em 1 marca vazões iguais, a faixa cinza a documentação
+(0,98 a 0,99) e a linha tracejada os 4× do Android. O IC da transação única contém 1 e a faixa da
+documentação.
+
+![F1 — Vazão por execução no Mac](../../lab05/data/s02-macos/f1_vazao.png)
+
+**F1 (Mac).** Vazão de cada execução (escala log). Nas duas cargas principais, escrita e leitura por
+consulta, as distribuições dos dois modos não se sobrepõem.
+
+![F2 — Distribuição acumulada do p95 no Mac](../../lab05/data/s02-macos/f2_ecdf_p95.png)
+
+**F2 (Mac).** Distribuição acumulada da latência p95 por execução. Mostra a cauda das latências, que a média
+esconderia (Falácia de McNamara).
+
+![F3 — Razão WAL/DELETE no Windows, com IC de 95%](../../lab05/data/s02-windows/f3_razao.png)
+
+**F3 (Windows).** A mesma figura na replicação. O sentido do efeito se repete, e a magnitude da leitura por
+consulta é 4× maior.
+
+![F5 — Deriva da vazão por rodada no Mac](../../lab05/data/s02-macos/f5_deriva.png)
+
+**F5 (Mac).** Vazão dividida pela mediana de cada condição, por rodada. Não há tendência ao longo das 300
+rodadas (|ρ| ≤ 0,21 com o número da rodada). As quedas são isoladas, e várias coincidem nos dois modos na
+mesma rodada, o que aponta para choques do sistema e não para efeito do modo de journal.
+
+![F4 — Poder por tamanho amostral](../../lab05/data/s02-macos/f4_poder.png)
+
+**F4.** Poder por tamanho amostral, da simulação do planejamento ([plano de análise](plano-analise.md)).
+Justifica começar em 100 execuções por condição.
+
 ## 8. Ameaças à validade (resumo)
 
 - **Conclusão:** n de 300 (Mac) e 100 (Windows) por condição; Holm por família; Welch e Mann–Whitney
   concordam em todas as cargas.
 - **Interna:** a deriva do piloto (ρ = 0,70) não reapareceu no Mac depois do aquecimento descartado
   (|ρ| ≤ 0,21). No Windows, as leituras caíram juntas nos dois modos entre as rodadas 20 e 50, sem mudar
-  a razão.
+  a razão. Na coleta do Mac, o app do Claude e um processo de máquina virtual do sistema ficaram abertos
+  (carga média de 1,8 antes da coleta), e o horário de cada execução não foi registrado em nenhuma das
+  duas coletas; a ordem das rodadas cobre a verificação de deriva.
 - **Construto:** a sobrecarga do Python (cerca de 1 µs por chamada) torna a razão das leituras um limite
   inferior; leituras com uma transação por consulta medem travas; o `fsync` padrão do macOS não garante
   durabilidade, por isso F_FULLFSYNC foi medido.
@@ -183,9 +229,12 @@ Respostas às perguntas do GQM no ambiente da proposta (Mac):
 - **Tempo de espera por confirmação:** no Mac, o WAL poupou 0,136 ms por confirmação com o `fsync` padrão
   e cerca de 8,6 ms por confirmação durável (12,6 ms contra 3,9 ms); no Windows, 2,41 ms. Com 1.000
   confirmações por dia, isso dá de 0,14 s a 8,6 s por aparelho. O ganho por pessoa é pequeno, e o
-  agregado depende de premissas sobre quantos aparelhos ainda usam DELETE. Os cenários, as fontes e os
-  limites estão em [impacto.md](impacto.md) (#80), calculados com os dados do Windows; a mesma tabela
-  para o Mac sai de `python -m lab05.impact lab05/data/s02-macos`.
+  agregado depende de premissas sobre quantos aparelhos ainda usam DELETE: em 1% dos dispositivos Apple
+  (25 milhões), de cerca de 950 a 60 mil horas de espera por dia. Como o Core Data usa WAL por padrão desde
+  o iOS 7 e o Android liga o WAL de compatibilidade desde a versão 9, o ganho vale para quem usa o SQLite
+  diretamente com DELETE. Os cenários, as fontes e os limites estão em [impacto.md](impacto.md) (#80),
+  calculados com os dados do Mac. Os do Windows dariam 18× mais por confirmação (2,41 ms), o que mostra que
+  a economia não se transfere entre sistemas de arquivos.
 - **Custos a considerar:** o WAL não funciona em sistemas de arquivos de rede, cria os arquivos
   -wal e -shm e exige checkpoints, segundo a documentação oficial.
 

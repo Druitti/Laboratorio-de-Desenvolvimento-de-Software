@@ -4,7 +4,8 @@ O ganho por operação vem de ``analysis.json`` (medido). O número de dispositi
 o modo DELETE e o número de confirmações por dispositivo por dia **não são medidos**: são
 premissas declaradas, e a saída é uma tabela de cenários, não uma previsão.
 
-    python -m lab05.impact lab05/data/s02-windows
+    python -m lab05.impact lab05/data/s02-macos     # ambiente da proposta
+    python -m lab05.impact lab05/data/s02-windows   # replicação
 """
 
 from __future__ import annotations
@@ -34,17 +35,20 @@ PUBLIC_NUMBERS = {
 OPERATIONS_PER_DAY = {
     "write_throughput": {"baixo": 100, "médio": 1_000, "alto": 10_000},
     "read_throughput": {"baixo": 1_000, "médio": 10_000, "alto": 100_000},
+    "write_fullfsync": {"baixo": 100, "médio": 1_000, "alto": 10_000},
 }
 # Colunas: dispositivos que ainda usam journal DELETE.
 DEVICE_GROUPS = {
     "1 milhão": 1e6,
     "1% dos dispositivos Apple": 0.01 * PUBLIC_NUMBERS["apple"][0],
-    "1% dos dispositivos Android": 0.01 * PUBLIC_NUMBERS["android"][0],
 }
+# Não há grupo Android: o ganho por operação foi medido em Mac e Windows, e não vale para aparelhos Android.
 
-# condição do analysis.json → rótulo da operação
+# condição do analysis.json → rótulo da operação. A escrita durável só existe na coleta do macOS
+# (perfil com ``fullfsync=1``); nas demais pastas a operação é omitida.
 OPERATIONS = {
     "write_throughput": "confirmação de escrita (1 INSERT por transação)",
+    "write_fullfsync": "confirmação de escrita durável (F_FULLFSYNC)",
     "read_throughput": "consulta com sua própria transação",
 }
 
@@ -67,6 +71,8 @@ def saving_per_operation(comparison: dict, delete_mean_ops: float) -> dict:
 def per_operation(analysis: dict) -> dict:
     result = {}
     for key in OPERATIONS:
+        if key not in analysis["conditions"]:
+            continue
         metric = analysis["conditions"][key]["ops_per_second"]
         result[key] = saving_per_operation(metric["comparison"], metric["delete"]["mean"])
     return result
@@ -94,15 +100,15 @@ def render(analysis: dict) -> str:
     savings = per_operation(analysis)
     rows = [["Operação", "DELETE (ms)", "WAL (ms)", "Razão", "Economia por operação (ms)"],
             ["---"] * 5]
-    for key, label in OPERATIONS.items():
-        s = savings[key]
+    for key, s in savings.items():
+        label = OPERATIONS[key]
         rows.append([
             label, num(s["t_delete_s"] * 1e3), num(s["t_wal_s"] * 1e3), f"{num(s['ratio'])}×",
             f"{num(s['saving_s'] * 1e3)} ({num(s['saving_low_s'] * 1e3)} a {num(s['saving_high_s'] * 1e3)})",
         ])
     sections.append(("Ganho por operação (medido)", "\n".join("| " + " | ".join(r) + " |" for r in rows)))
-    for key, label in OPERATIONS.items():
-        s = savings[key]
+    for key, s in savings.items():
+        label = OPERATIONS[key]
         sections.append((
             f"Cenários: {label} (horas de espera economizadas por dia)",
             scenario_table(s["saving_s"], s["saving_low_s"], s["saving_high_s"], OPERATIONS_PER_DAY[key]),

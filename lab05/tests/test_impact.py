@@ -8,6 +8,7 @@ from lab05.impact import (
 from lab05.pilot import ROOT
 
 WINDOWS = ROOT / "lab05" / "data" / "s02-windows"
+MACOS = ROOT / "lab05" / "data" / "s02-macos"
 
 
 def test_saving_is_the_difference_between_delete_and_wal_time():
@@ -33,4 +34,16 @@ def test_versioned_analysis_gives_the_documented_savings_and_sources():
     assert ACCESS_DATE in text
     assert all(url in text for _, _, url in PUBLIC_NUMBERS.values())
     assert text.count("### ") == 4  # ganho medido, dois cenários e números públicos
-    assert set(OPERATIONS_PER_DAY) == {"write_throughput", "read_throughput"} and DEVICE_GROUPS
+    assert "write_fullfsync" not in savings  # a escrita durável só existe na coleta do macOS
+    assert set(OPERATIONS_PER_DAY) >= {"write_throughput", "read_throughput"} and DEVICE_GROUPS
+
+
+def test_macos_analysis_adds_the_durable_write_and_the_documented_savings():
+    analysis = json.loads((MACOS / "analysis.json").read_text(encoding="utf-8"))
+    savings = per_operation(analysis)
+    assert math.isclose(savings["write_throughput"]["saving_s"] * 1e3, 0.136, abs_tol=0.002)
+    assert math.isclose(savings["write_fullfsync"]["saving_s"] * 1e3, 8.6, abs_tol=0.1)
+    assert math.isclose(savings["read_throughput"]["saving_s"] * 1e6, 2.2, abs_tol=0.1)
+    text = render(analysis)
+    assert text.count("### ") == 5  # ganho medido, três cenários e números públicos
+    assert "F_FULLFSYNC" in text
