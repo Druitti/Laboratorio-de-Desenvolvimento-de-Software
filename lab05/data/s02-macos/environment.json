@@ -1,0 +1,91 @@
+{
+  "collected_at": "2026-12-04T16:12:12Z",
+  "sqlite_version": "3.54.1",
+  "python_version": "3.12.14",
+  "platform": "macOS-26.4-arm64-arm-64bit",
+  "machine": "arm64",
+  "cpu": "Apple M5",
+  "temp_dir": "Mesmo volume da saída",
+  "pragmas": {
+    "synchronous": "FULL",
+    "page_size": 4096,
+    "fullfsync": 0,
+    "journal_mode": [
+      "delete",
+      "wal"
+    ]
+  },
+  "payload_bytes": 100,
+  "seed": 5,
+  "parameters": {
+    "primary": {
+      "seed": 5,
+      "workloads": [
+        "write",
+        "read"
+      ],
+      "write_transactions": 1000,
+      "read_rows": 10000,
+      "read_queries": 20000
+    },
+    "sensitivity": {
+      "seed": 7,
+      "workloads": [
+        "write",
+        "read"
+      ],
+      "write_transactions": 500,
+      "read_rows": 10000,
+      "read_queries": 20000
+    }
+  },
+  "profile": "macos",
+  "logical_cpus": 10,
+  "storage": "SSD interno Apple / APFS (volume Data, disk3s5)",
+  "notes": "Na tomada (pmset: AC Power, bateria 100%), modo de economia desligado, Spotify fechado; app do Claude e um processo de máquina virtual do sistema abertos; carga média 1,8 antes da coleta; Mac não usado durante a execução.",
+  "warmup_rounds": 2,
+  "warmup_seeds": {
+    "primary": 6,
+    "sensitivity": 8
+  },
+  "fullfsync_sensitivity": true,
+  "software": {
+    "numpy": "2.5.5",
+    "scipy": "1.18.1"
+  },
+  "discard_policy": "Nenhum descarte por valor. Qualquer falha invalida a coleta inteira.",
+  "reestimation": {
+    "pilot_rounds": 30,
+    "seed": 42,
+    "repetitions": 5000,
+    "grid": [
+      100,
+      150,
+      200,
+      250,
+      300
+    ],
+    "n_by_test": {
+      "write_throughput": {
+        "welch": 100,
+        "mann_whitney": 100
+      },
+      "read_throughput": {
+        "welch": 100,
+        "mann_whitney": 100
+      },
+      "read_single_transaction": {
+        "welch": null,
+        "mann_whitney": null
+      }
+    },
+    "cap_reached_without_target": true,
+    "target": 300
+  },
+  "analysis_rounds": 300,
+  "discarded": {
+    "warmup_primary": 8,
+    "warmup_sensitivity": 8,
+    "invalid": 0
+  }
+}
