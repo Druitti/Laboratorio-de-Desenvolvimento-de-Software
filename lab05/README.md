@@ -146,5 +146,17 @@ a execução local em SSD NVMe com SQLite 3.50.4. A reestimação manteve
 de sensibilidade, além de 12 descartes previstos de aquecimento. A coleta
 no Apple M5/APFS está pendente.
 
+Para gerar as tabelas Markdown da análise (#78) a partir do `analysis.json` de uma pasta de dados,
+sem digitar números, e para a estimativa de impacto (#80):
+
+```bash
+python -m lab05.tables lab05/data/s02-windows
+python -m lab05.impact lab05/data/s02-windows
+```
+
+A interpretação dos testes está em [analise.md](../docs/lab05/analise.md) e o impacto em
+[impacto.md](../docs/lab05/impacto.md). O `analysis.json` inclui também o Mann–Whitney exploratório das
+latências (`holm.exploratory_latency`).
+
 Para a demonstração, use o perfil reduzido do
 [roteiro de apresentação](../docs/lab05/apresentacao.md).

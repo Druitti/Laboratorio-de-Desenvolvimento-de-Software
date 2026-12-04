@@ -3,10 +3,11 @@
 Documento do grupo (rascunho do documento final, #81). Proposta: [proposta.md](proposta.md)
 (#74). Ameaças e decisões de medição: [ameacas-medicao.md](ameacas-medicao.md) (#79).
 
-> **Estado dos números.** Os resultados abaixo vêm do piloto (10 execuções por condição) e das
-> verificações de validade (10 por variante). A coleta completa (#77), a análise com testes de
-> hipótese (#78) e a estimativa de impacto (#80) substituem estes números; as seções marcadas
-> com essas issues são preenchidas por quem as executa.
+> **Estado dos números.** A tabela da seção 7 vem do piloto no Mac (10 execuções por condição) e das
+> verificações de validade (10 por variante). A análise completa (#78), com 100 execuções por condição
+> no Windows/NTFS (SQLite 3.50.4), está em [analise.md](analise.md): testes, tamanho do efeito e
+> interpretação. A estimativa de impacto (#80) está em [impacto.md](impacto.md). A coleta no
+> Apple M5/APFS segue pendente, e quando chegar substitui os números do piloto.
 
 ## Resumo
 
@@ -98,8 +99,20 @@ variante, semente 7.
 | Leitura, uma transação por consulta (verificação) | 244.536 consultas/s | 708.966 consultas/s | 2,90× |
 | Leitura, transação única | 1.292.913 consultas/s | 1.399.473 consultas/s | 1,08× |
 
-Nas escritas, a latência p95 mediana caiu de 0,279 ms no DELETE para 0,053 ms no WAL. Os testes
-de hipótese, os intervalos de confiança e o tamanho do efeito com o n completo ficam em #78.
+Nas escritas, a latência p95 mediana caiu de 0,279 ms no DELETE para 0,053 ms no WAL.
+
+**Coleta completa (Windows/NTFS, SQLite 3.50.4, n = 100 por condição).** Razão WAL/DELETE das
+médias geométricas, com IC de 95% e teste primário (detalhes em [analise.md](analise.md)):
+
+| Carga | DELETE | WAL | WAL/DELETE (IC 95%) | p ajustado (Holm) |
+|---|---:|---:|---:|---:|
+| Escrita | 307 transações/s | 1.183 transações/s | 3,84× (3,76 a 3,91) | 6 × 10⁻¹⁵⁸ |
+| Leitura, 1 transação por consulta | 23.981 consultas/s | 268.660 consultas/s | 11,2× (11,1 a 11,4) | 2,6 × 10⁻³⁴ |
+| Leitura, transação única | 961.576 consultas/s | 954.462 consultas/s | 0,991× (0,968 a 1,01) | 0,99 (sensibilidade) |
+
+Os dois efeitos principais rejeitam H0 após Holm, e a transação única não mostra diferença. O
+resultado da leitura por consulta (11,2×) é muito maior que o do piloto no Mac (2,6×), o que mostra
+que a magnitude depende do sistema de arquivos e do SO.
 
 ## 8. Ameaças à validade (resumo)
 
@@ -123,19 +136,23 @@ Detalhes, evidências e mitigação em [ameacas-medicao.md](ameacas-medicao.md).
    mas o WAL continua 3× mais rápido.
 3. **Nas leituras, o que importa é o padrão de transação:** com uma transação por consulta o WAL
    é quase 3× mais rápido; com as consultas numa transação, a diferença cai para 8%.
-4. **A afirmação de que o WAL é 1% a 2% mais lento em leituras não se confirmou** neste ambiente:
-   ele empatou ou foi mais rápido em todas as variantes.
+4. **A afirmação de que o WAL é 1% a 2% mais lento em leituras não se confirma nem se refuta:** nas
+   leituras em transação única a razão foi 0,991× no Windows (IC 0,968 a 1,01, que inclui 1 e a faixa de
+   0,98 a 0,99) e 1,08× no piloto do Mac; com uma transação por consulta o WAL foi muito mais rápido nos
+   dois ambientes.
 
 ## 10. O que isso significa para quem usa o SQLite
 
 - **Desenvolvedores em plataformas Apple:** ativar o WAL é uma decisão de uma linha
   (`PRAGMA journal_mode=WAL`) que multiplica a vazão de escrita, sem perder a vantagem quando a
   durabilidade é levada a sério.
-- **Aplicativos que fazem muitas consultas pequenas:** agrupar consultas numa transação rende tanto
-  quanto trocar de modo de journal; os dois ganhos se somam.
-- **Usuários finais:** confirmações mais rápidas significam menos tempo de CPU e de disco por
-  operação, em aparelhos que executam milhões delas. A estimativa em números, com fontes, fica em
-  #80.
+- **Aplicativos que fazem muitas consultas pequenas:** agrupar as consultas numa transação e trocar de
+  modo de journal resolvem o mesmo custo (as travas por transação), então depois do agrupamento o WAL
+  quase não acrescenta (0,991× no Windows).
+- **Usuários finais:** confirmações mais rápidas significam menos tempo de espera de gravação por
+  operação, e o efeito por pessoa é pequeno (cerca de 2,4 s por dia com 1.000 confirmações, onde o
+  aparelho usa DELETE). No agregado é grande, mas depende de premissas. A estimativa em números, com
+  fontes, datas de acesso e limites, está em [impacto.md](impacto.md) (#80).
 - **Custos a considerar:** o WAL não funciona em sistemas de arquivos de rede, cria os arquivos
   -wal e -shm e exige checkpoints, segundo a documentação oficial.
 
