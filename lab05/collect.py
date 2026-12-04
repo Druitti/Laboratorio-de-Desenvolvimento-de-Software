@@ -14,9 +14,9 @@ from pathlib import Path
 from lab05.pilot import COLUMNS, JOURNAL_MODES, PAGE_SIZE, WORKLOADS, environment, run_pilot
 
 
-def validate_csv(path, *, rounds, seed, write_transactions, read_rows, read_queries):
+def validate_csv(path, *, rounds, seed, write_transactions, read_rows, read_queries, workloads=WORKLOADS):
     """Confere o esquema do piloto e o desenho da coleta no arquivo gravado."""
-    conditions = [(mode, workload) for mode in JOURNAL_MODES for workload in WORKLOADS]
+    conditions = [(mode, workload) for mode in JOURNAL_MODES for workload in workloads]
     rng = random.Random(seed)
     run_id = 0
     with path.open(newline="", encoding="utf-8") as stream:

@@ -135,20 +135,31 @@ def run_pilot(
     """Roda ``rounds`` rodadas; cada uma executa as quatro condições em ordem sorteada."""
     if rounds < 1 or min(write_transactions, read_rows, read_queries) < 1:
         raise ValueError("rounds e os tamanhos das cargas devem ser positivos.")
+    return list(iter_runs(
+        rounds=rounds, seed=seed, write_transactions=write_transactions,
+        read_rows=read_rows, read_queries=read_queries, base_dir=base_dir,
+    ))
+
+
+def iter_runs(
+    *, rounds, seed, write_transactions, read_rows, read_queries, base_dir=None,
+    workloads=WORKLOADS, fullfsync=False, single_transaction=False,
+):
+    """Permite continuar a coleta após uma análise intermediária, sem reiniciar a semente."""
     rng = random.Random(seed)
-    conditions = [(mode, workload) for mode in JOURNAL_MODES for workload in WORKLOADS]
-    rows = []
+    conditions = [(mode, workload) for mode in JOURNAL_MODES for workload in workloads]
+    run_id = 0
     for round_number in range(1, rounds + 1):
         order = rng.sample(conditions, len(conditions))
         for position, (mode, workload) in enumerate(order, start=1):
-            # Diretório novo a cada execução: nenhum arquivo -wal, -shm ou -journal é reaproveitado.
             with tempfile.TemporaryDirectory(dir=base_dir) as directory:
                 result = run_once(
                     mode, workload, directory, write_transactions=write_transactions,
                     read_rows=read_rows, read_queries=read_queries, rng=rng,
+                    fullfsync=fullfsync and workload == "write", single_transaction=single_transaction,
                 )
-            rows.append({"run_id": len(rows) + 1, "round": round_number, "order_in_round": position, **result})
-    return rows
+            run_id += 1
+            yield {"run_id": run_id, "round": round_number, "order_in_round": position, **result}
 
 
 def environment(seed: int, parameters: dict) -> dict:

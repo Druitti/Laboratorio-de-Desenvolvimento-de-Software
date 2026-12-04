@@ -1,0 +1,90 @@
+{
+  "collected_at": "2026-12-04T00:50:39Z",
+  "sqlite_version": "3.50.4",
+  "python_version": "3.14.7",
+  "platform": "Windows-11-10.0.26200-SP0",
+  "machine": "AMD64",
+  "cpu": "AMD64 Family 26 Model 68 Stepping 0, AuthenticAMD",
+  "temp_dir": "Mesmo volume da saída",
+  "pragmas": {
+    "synchronous": "FULL",
+    "page_size": 4096,
+    "fullfsync": 0,
+    "journal_mode": [
+      "delete",
+      "wal"
+    ]
+  },
+  "payload_bytes": 100,
+  "seed": 5,
+  "parameters": {
+    "primary": {
+      "seed": 5,
+      "workloads": [
+        "write",
+        "read"
+      ],
+      "write_transactions": 1000,
+      "read_rows": 10000,
+      "read_queries": 20000
+    },
+    "sensitivity": {
+      "seed": 7,
+      "workloads": [
+        "read"
+      ],
+      "write_transactions": 500,
+      "read_rows": 10000,
+      "read_queries": 20000
+    }
+  },
+  "profile": "local",
+  "logical_cpus": 16,
+  "storage": "Volume local C: / NTFS",
+  "notes": "Coleta local de validação no Windows. Perfil de energia e ociosidade não verificados.",
+  "warmup_rounds": 2,
+  "warmup_seeds": {
+    "primary": 6,
+    "sensitivity": 8
+  },
+  "fullfsync_sensitivity": false,
+  "software": {
+    "numpy": "2.5.4",
+    "scipy": "1.18.1"
+  },
+  "discard_policy": "Nenhum descarte por valor. Qualquer falha invalida a coleta inteira.",
+  "reestimation": {
+    "pilot_rounds": 30,
+    "seed": 42,
+    "repetitions": 5000,
+    "grid": [
+      100,
+      150,
+      200,
+      250,
+      300
+    ],
+    "n_by_test": {
+      "write_throughput": {
+        "welch": 100,
+        "mann_whitney": 100
+      },
+      "read_throughput": {
+        "welch": 100,
+        "mann_whitney": 100
+      },
+      "read_single_transaction": {
+        "welch": 100,
+        "mann_whitney": 100
+      }
+    },
+    "cap_reached_without_target": false,
+    "target": 100
+  },
+  "analysis_rounds": 100,
+  "discarded": {
+    "warmup_primary": 8,
+    "warmup_sensitivity": 4,
+    "invalid": 0
+  }
+}
